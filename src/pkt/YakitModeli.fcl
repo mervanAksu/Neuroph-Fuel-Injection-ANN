@@ -1,0 +1,60 @@
+FUNCTION_BLOCK YakitModeli
+
+VAR_INPUT
+    vitesDurumu : REAL;   // Manual transmission gear number: 1..6
+    gazPedali : REAL;     // Accelerator pedal position: percent, 0..100
+END_VAR
+
+VAR_OUTPUT
+    puskurtulenYakit : REAL; // Demonstration quantity per modeled injection event, ml
+END_VAR
+
+FUZZIFY vitesDurumu
+    TERM dusuk := trape 1 1 2 3;
+    TERM orta := trian 2 3.5 5;
+    TERM yuksek := trape 4 5 6 6;
+END_FUZZIFY
+
+FUZZIFY gazPedali
+    TERM cokAz := trape 0 0 10 25;
+    TERM normal := trian 15 40 65;
+    TERM yuksek := trian 50 72 90;
+    TERM tamGaz := trape 80 92 100 100;
+END_FUZZIFY
+
+DEFUZZIFY puskurtulenYakit
+    TERM cokDusuk := trape 0 0 2.5 5;
+    TERM dusuk := trian 3.5 6.5 9.5;
+    TERM orta := trian 8 11.5 15;
+    TERM yuksek := trian 13.5 17 20.5;
+    TERM cokYuksek := trape 18.5 21 24 24;
+
+    // jFuzzyLogic names Mean of Maximum "MM"; the Java UI labels it MOM.
+    METHOD : MM;
+    DEFAULT := 0;
+END_DEFUZZIFY
+
+RULEBLOCK Kurallar
+    AND : MIN;
+    ACT : MIN;
+    ACCU : MAX;
+
+    // Rows represent gear classes; columns represent pedal positions.
+    // Fuel demand rises with pedal position. Gear provides a modest load adjustment.
+    RULE 1  : IF vitesDurumu IS dusuk  AND gazPedali IS cokAz  THEN puskurtulenYakit IS cokDusuk;
+    RULE 2  : IF vitesDurumu IS dusuk  AND gazPedali IS normal THEN puskurtulenYakit IS orta;
+    RULE 3  : IF vitesDurumu IS dusuk  AND gazPedali IS yuksek THEN puskurtulenYakit IS yuksek;
+    RULE 4  : IF vitesDurumu IS dusuk  AND gazPedali IS tamGaz THEN puskurtulenYakit IS cokYuksek;
+
+    RULE 5  : IF vitesDurumu IS orta   AND gazPedali IS cokAz  THEN puskurtulenYakit IS cokDusuk;
+    RULE 6  : IF vitesDurumu IS orta   AND gazPedali IS normal THEN puskurtulenYakit IS dusuk;
+    RULE 7  : IF vitesDurumu IS orta   AND gazPedali IS yuksek THEN puskurtulenYakit IS orta;
+    RULE 8  : IF vitesDurumu IS orta   AND gazPedali IS tamGaz THEN puskurtulenYakit IS yuksek;
+
+    RULE 9  : IF vitesDurumu IS yuksek AND gazPedali IS cokAz  THEN puskurtulenYakit IS cokDusuk;
+    RULE 10 : IF vitesDurumu IS yuksek AND gazPedali IS normal THEN puskurtulenYakit IS dusuk;
+    RULE 11 : IF vitesDurumu IS yuksek AND gazPedali IS yuksek THEN puskurtulenYakit IS orta;
+    RULE 12 : IF vitesDurumu IS yuksek AND gazPedali IS tamGaz THEN puskurtulenYakit IS yuksek;
+END_RULEBLOCK
+
+END_FUNCTION_BLOCK
